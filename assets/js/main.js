@@ -290,20 +290,116 @@
     });
   }
 
-  /* ---------- halaman kontak ---------- */
+  /* ---------- halaman kontak: kotak saran & kritik ---------- */
   var cf = $('contactForm');
   if (cf) {
+    var WORDS = ['', 'Sangat kurang', 'Kurang', 'Cukup', 'Baik', 'Sangat baik'];
+    var LABELS = { quality: 'Kualitas produk', service: 'Pelayanan', store: 'Kepuasan terhadap toko' };
+    var starStr = function (n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); };
+    $('cProduct').innerHTML = '<option value="">Pilih produk (opsional)</option>' +
+      order.map(function (k) { return '<option value="' + k + '">' + esc(P[k].name) + '</option>'; }).join('');
+
+    [].forEach.call(cf.querySelectorAll('.stars input'), function (r) {
+      r.addEventListener('change', function () {
+        cf.querySelector('.rv[data-for="' + r.name + '"]').textContent = r.value + ' dari 5 · ' + WORDS[r.value];
+      });
+    });
+
+    // foto / video
+    var media = [], MAXF = 5;
+    var shrinkImage = function (f) {
+      return new Promise(function (res) {
+        var u = URL.createObjectURL(f), im = new Image();
+        im.onload = function () {
+          var r = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { URL.revokeObjectURL(u); res(b ? new File([b], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f); }, 'image/jpeg', 0.85);
+        };
+        im.onerror = function () { URL.revokeObjectURL(u); res(f); };
+        im.src = u;
+      });
+    };
+    var renderThumbs = function () {
+      $('cThumbs').innerHTML = media.map(function (m, i) {
+        return '<div class="thumb">' + (m.video ?
+          '<video src="' + m.url + '#t=0.1" muted playsinline preload="metadata"></video><span class="vid">Video</span>' :
+          '<img src="' + m.url + '" alt="Foto produk ' + (i + 1) + '">') +
+          '<button type="button" data-rmm="' + i + '" aria-label="Hapus file ' + (i + 1) + '">×</button></div>';
+      }).join('');
+    };
+    $('cMedia').addEventListener('change', async function () {
+      var err = $('cErr'); err.hidden = true;
+      var files = [].slice.call(this.files); this.value = '';
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i], isImg = /^image\//.test(f.type), isVid = /^video\//.test(f.type);
+        if (media.length >= MAXF) { err.textContent = 'Maksimal ' + MAXF + ' file.'; err.hidden = false; break; }
+        if (!isImg && !isVid) { err.textContent = 'Hanya foto atau video yang bisa diunggah.'; err.hidden = false; continue; }
+        if (isVid && f.size > 30 * 1024 * 1024) { err.textContent = 'Ukuran video maksimal 30 MB.'; err.hidden = false; continue; }
+        if (isImg && f.size > 20 * 1024 * 1024) { err.textContent = 'Ukuran foto maksimal 20 MB.'; err.hidden = false; continue; }
+        var file = isImg ? await shrinkImage(f) : f;
+        media.push({ file: file, url: URL.createObjectURL(file), video: isVid });
+      }
+      renderThumbs();
+    });
+    $('cThumbs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rmm]'); if (!b) return;
+      var m = media.splice(Number(b.dataset.rmm), 1)[0]; URL.revokeObjectURL(m.url); renderThumbs();
+    });
+
     cf.addEventListener('submit', function (e) {
       e.preventDefault();
-      var err = $('cErr'), ok = $('cOk'); err.hidden = true; ok.hidden = true;
-      var name = $('cName').value.trim(), msg = $('cMsg').value.trim();
-      if (!name || !msg) { err.textContent = 'Isi nama dan pesanmu dulu.'; err.hidden = false; return; }
-      var text = '*Pesan dari website – Kopi Kapal Selam*\nNama: ' + name + '\n\n' + msg;
-      var a = document.createElement('a');
-      a.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener';
+      var err = $('cErr'); err.hidden = true;
+      var user = $('cUser').value.trim(), email = $('cEmail').value.trim();
+      if (user.length < 3) { err.textContent = 'Isi username minimal 3 karakter.'; err.hidden = false; $('cUser').focus(); return; }
+      if (!email || !$('cEmail').checkValidity()) { err.textContent = 'Isi email dengan format yang benar, mis. nama@email.com.'; err.hidden = false; $('cEmail').focus(); return; }
+      var R = {}, missing = false;
+      Object.keys(LABELS).forEach(function (k) {
+        var c = cf.querySelector('input[name="' + k + '"]:checked'); if (c) R[k] = Number(c.value); else missing = true;
+      });
+      if (missing) { err.textContent = 'Beri bintang untuk kualitas produk, pelayanan, dan kepuasan terhadap toko.'; err.hidden = false; return; }
+
+      var avg = ((R.quality + R.service + R.store) / 3).toFixed(1);
+      var prod = $('cProduct').value ? P[$('cProduct').value].name : '-', note = $('cMsg').value.trim();
+      var msg = ['*SARAN & KRITIK – Kopi Kapal Selam*', 'Username: ' + user, 'Email: ' + email, 'Produk dinilai: ' + prod, '', '*Penilaian*']
+        .concat(Object.keys(LABELS).map(function (k) { return LABELS[k] + ': ' + starStr(R[k]) + ' (' + R[k] + '/5)'; }),
+          ['Rata-rata: ' + avg + '/5', '', '*Saran & kritik*', note || '-', '',
+           'Foto/video produk: ' + (media.length ? media.length + ' file (dikirim di chat ini)' : 'tidak ada')]).join('\n');
+      var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
+      var files = media.map(function (m) { return m.file; }), canShare = false;
+      try { canShare = !!(files.length && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (x) {}
+
+      $('cDone').innerHTML =
+        '<h3>Terima kasih, ' + esc(user) + '!</h3><p class="ct-lead">Penilaianmu sudah siap dikirim ke owner.</p>' +
+        '<ul class="rl">' + Object.keys(LABELS).map(function (k) { return '<li><span>' + LABELS[k] + '</span><span>' + starStr(R[k]) + ' ' + R[k] + '/5</span></li>'; }).join('') + '</ul>' +
+        '<div class="rt"><span>Rata-rata</span><span>' + avg + ' / 5</span></div>' +
+        '<div class="ract"><a class="btn" target="_blank" rel="noopener" href="' + url + '">1. Kirim penilaian ke WhatsApp &#8599;</a>' +
+        (media.length ? (canShare ? '<button type="button" id="cShare" class="btn outline">2. Kirim foto/video produk</button><p class="rnote">Pilih WhatsApp lalu kontak owner (0831 3495 3464).</p>' :
+          '<p class="rnote">Setelah pesan terkirim, tekan ikon lampiran di chat WhatsApp dan pilih ' + media.length + ' foto/video yang sama.</p>') : '') +
+        '<button type="button" id="cAgain" class="btn outline">Kirim penilaian lain</button></div>';
+      cf.hidden = true; $('cDone').hidden = false;
+      $('cDone').scrollIntoView({ block: 'start' });
+      var sh = $('cShare');
+      if (sh) sh.addEventListener('click', function () { navigator.share({ files: files, text: 'Foto/video produk dari ' + user }).catch(function () {}); });
+      $('cAgain').addEventListener('click', function () {
+        media.forEach(function (m) { URL.revokeObjectURL(m.url); }); media = []; renderThumbs();
+        cf.reset(); [].forEach.call(cf.querySelectorAll('.rv'), function (r) { r.textContent = 'Belum dinilai'; });
+        $('cDone').hidden = true; cf.hidden = false;
+      });
+      // buka WhatsApp otomatis
+      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
-      ok.hidden = false; cf.reset();
     });
+  }
+
+  /* ---------- video intro di Home: putar otomatis (tanpa suara) saat terlihat ---------- */
+  var iv = $('introVideo');
+  if (iv && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (en.isIntersecting) { var p = iv.play(); if (p && p.catch) p.catch(function () {}); } else { iv.pause(); }
+      });
+    }, { threshold: 0.5 }).observe(iv);
   }
 
   render();
