@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact Us – Kopi Kapal Selam</title>
+<meta name="description" content="Hubungi Kopi Kapal Selam: alamat, WhatsApp, email, dan jam buka.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Navigasi utama">
+    <a class="logo" href="index.html"><img src="assets/img/logo.png" alt="Logo Kopi Kapal Selam" width="51" height="56"><span class="lt">Kopi Kapal Selam<small>Berlayar dalam rasa</small></span></a>
+    <ul id="menu">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="product.html">Product</a></li>
+      <li><a href="chart.html">Chart<span class="cnt" id="cartCount" hidden>0</span></a></li>
+      <li><a href="contact.html" aria-current="page">Contact Us</a></li>
+    </ul>
+    <div class="navr"><a class="btn" href="checkout.html">Pesan Sekarang</a><button class="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="wrap ab-hero">
+    <p class="eyebrow">Hubungi kami</p>
+    <h1>Mari ngobrol<br>soal kopi.</h1>
+    <p class="ab-sub">Ada pertanyaan soal pesanan, kerja sama, atau butuh rekomendasi biji? Kami senang mendengarnya.</p>
+  </section>
+  <section class="wrap ct-grid">
+    <div class="ct-info">
+      <div class="ct-item"><small>Alamat toko</small><p>3JJ3+V6V, Jl. Pasar Barat, Kb. Jeruk, Kec. Andir, Kota Bandung, Jawa Barat 40181</p><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=3JJ3%2BV6V%20Jl.%20Pasar%20Barat%20Bandung">Buka di Google Maps &#8599;</a></div>
+      <div class="ct-item"><small>WhatsApp</small><p>0831 3495 3464</p><a class="lnk" target="_blank" rel="noopener" href="https://wa.me/6283134953464">Chat sekarang &#8599;</a></div>
+      <div class="ct-item"><small>Email</small><p><a class="lnk" href="mailto:halo@kopikapalselam.id">halo@kopikapalselam.id</a></p></div>
+      <div class="ct-item"><small>Instagram</small><p>@kopikapalselam</p></div>
+      <div class="ct-item"><small>Jam buka</small><p>Senin–Sabtu · 09.00–17.00 WIB</p></div>
+    </div>
+    <form id="contactForm" class="ct-form" novalidate>
+      <h3>Kotak saran &amp; kritik</h3>
+      <p class="ct-lead">Ceritakan pengalamanmu. Penilaianmu membantu kami menjaga kualitas setiap cangkir.</p>
+      <div class="ct-two">
+        <label>Username<input id="cUser" autocomplete="username" required minlength="3" maxlength="30" placeholder="mis. kopi_pagi"></label>
+        <label>Email<input id="cEmail" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
+      </div>
+      <label>Produk yang dinilai <span class="opt">(opsional)</span><select id="cProduct"></select></label>
+      <fieldset class="rate"><legend>Kualitas produk</legend><div class="stars"><input type="radio" id="quality-5" name="quality" value="5"><label for="quality-5" title="5 bintang"><span class="sr-only">5 bintang</span>&#9733;</label><input type="radio" id="quality-4" name="quality" value="4"><label for="quality-4" title="4 bintang"><span class="sr-only">4 bintang</span>&#9733;</label><input type="radio" id="quality-3" name="quality" value="3"><label for="quality-3" title="3 bintang"><span class="sr-only">3 bintang</span>&#9733;</label><input type="radio" id="quality-2" name="quality" value="2"><label for="quality-2" title="2 bintang"><span class="sr-only">2 bintang</span>&#9733;</label><input type="radio" id="quality-1" name="quality" value="1"><label for="quality-1" title="1 bintang"><span class="sr-only">1 bintang</span>&#9733;</label></div><span class="rv" data-for="quality">Belum dinilai</span></fieldset>
+      <fieldset class="rate"><legend>Pelayanan</legend><div class="stars"><input type="radio" id="service-5" name="service" value="5"><label for="service-5" title="5 bintang"><span class="sr-only">5 bintang</span>&#9733;</label><input type="radio" id="service-4" name="service" value="4"><label for="service-4" title="4 bintang"><span class="sr-only">4 bintang</span>&#9733;</label><input type="radio" id="service-3" name="service" value="3"><label for="service-3" title="3 bintang"><span class="sr-only">3 bintang</span>&#9733;</label><input type="radio" id="service-2" name="service" value="2"><label for="service-2" title="2 bintang"><span class="sr-only">2 bintang</span>&#9733;</label><input type="radio" id="service-1" name="service" value="1"><label for="service-1" title="1 bintang"><span class="sr-only">1 bintang</span>&#9733;</label></div><span class="rv" data-for="service">Belum dinilai</span></fieldset>
+      <fieldset class="rate"><legend>Kepuasan terhadap toko</legend><div class="stars"><input type="radio" id="store-5" name="store" value="5"><label for="store-5" title="5 bintang"><span class="sr-only">5 bintang</span>&#9733;</label><input type="radio" id="store-4" name="store" value="4"><label for="store-4" title="4 bintang"><span class="sr-only">4 bintang</span>&#9733;</label><input type="radio" id="store-3" name="store" value="3"><label for="store-3" title="3 bintang"><span class="sr-only">3 bintang</span>&#9733;</label><input type="radio" id="store-2" name="store" value="2"><label for="store-2" title="2 bintang"><span class="sr-only">2 bintang</span>&#9733;</label><input type="radio" id="store-1" name="store" value="1"><label for="store-1" title="1 bintang"><span class="sr-only">1 bintang</span>&#9733;</label></div><span class="rv" data-for="store">Belum dinilai</span></fieldset>
+      <label>Saran &amp; kritik <span class="opt">(opsional)</span><textarea id="cMsg" rows="4" placeholder="Apa yang sudah baik, dan apa yang bisa kami perbaiki?"></textarea></label>
+      <div class="mediabox">
+        <p class="lbl">Foto / video produk <span class="opt">(opsional, maks. 5 file)</span></p>
+        <label class="drop" for="cMedia"><span>+ Unggah foto atau video</span><small>JPG, PNG, MP4, atau MOV · video maks. 30 MB</small></label>
+        <input id="cMedia" class="sr" type="file" accept="image/*,video/*" multiple>
+        <div id="cThumbs" class="thumbs"></div>
+      </div>
+      <p id="cErr" class="err" role="alert" hidden></p>
+      <button class="btn wa" type="submit">Kirim penilaian lewat WhatsApp &#8599;</button>
+      <p class="fine">Penilaian dikirim ke WhatsApp 0831 3495 3464. Foto atau video dikirim sebagai lampiran di chat yang sama.</p>
+    </form>
+    <div id="cDone" class="ct-form" hidden></div>
+  </section>
+  <section class="wrap">
+    <div class="map"><iframe title="Lokasi Kopi Kapal Selam di Google Maps" src="https://maps.google.com/maps?q=3JJ3%2BV6V%20Jl.%20Pasar%20Barat%20Bandung&amp;hl=id&amp;z=17&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap fgrid">
+    <div><h4>Kopi Kapal Selam</h4><p class="slogan">Tangguh sejak 1930.</p><p class="tag">Biji kopi pilihan Nusantara. Dari tanah yang baik, untuk cerita yang hangat.</p></div>
+    <div><h4>Jelajahi</h4><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About Us</a></li><li><a href="product.html">Product</a></li></ul></div>
+    <div><h4>Bantuan</h4><ul><li><a href="chart.html">Chart</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="checkout.html#metode-bayar">Pengiriman &amp; pembayaran</a></li></ul></div>
+    <div><h4>Temui kami</h4><ul><li>3JJ3+V6V, Jl. Pasar Barat, Kb. Jeruk, Kec. Andir, Kota Bandung, Jawa Barat 40181</li><li>Instagram @kopikapalselam</li><li>halo@kopikapalselam.id</li><li>Senin–Sabtu · 09.00–17.00 WIB</li></ul></div>
+  </div>
+  <div class="wrap copy"><span>© 2026 Kopi Kapal Selam. Diracik dengan sepenuh hati.</span><span>Kebijakan privasi · Syarat &amp; ketentuan</span></div>
+</footer>
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>

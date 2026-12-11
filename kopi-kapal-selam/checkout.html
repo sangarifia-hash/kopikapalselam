@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checkout – Kopi Kapal Selam</title>
+<meta name="description" content="Selesaikan pesananmu dan kirim bukti ke WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="icon" type="image/png" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Navigasi utama">
+    <a class="logo" href="index.html"><img src="assets/img/logo.png" alt="Logo Kopi Kapal Selam" width="51" height="56"><span class="lt">Kopi Kapal Selam<small>Berlayar dalam rasa</small></span></a>
+    <ul id="menu">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="product.html">Product</a></li>
+      <li><a href="chart.html">Chart<span class="cnt" id="cartCount" hidden>0</span></a></li>
+      <li><a href="contact.html">Contact Us</a></li>
+    </ul>
+    <div class="navr"><a class="btn" href="checkout.html">Pesan Sekarang</a><button class="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="wrap co">
+    <p class="eyebrow">Checkout</p>
+    <h2 class="cot">Pesan sekarang.</h2>
+    <p class="cosub">Atur pesanan, bayar, unggah bukti pembayaran, lalu bukti pesanan terkirim ke WhatsApp kami.</p>
+    <form id="orderForm" class="cogrid" novalidate>
+      <div class="coleft">
+        <h3>1. Pesanan kamu</h3>
+        <div id="items"></div>
+        <h3>2. Data pemesan</h3>
+        <label>Nama lengkap<input id="fName" name="name" autocomplete="name" required placeholder="Nama kamu"></label>
+        <label>No. telepon / WhatsApp<input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+\s\-]{9,16}" placeholder="08xx xxxx xxxx"></label>
+        <label>Alamat lengkap<textarea id="fAddr" name="address" rows="3" required placeholder="Jalan, nomor, kelurahan, kecamatan, kota, kode pos"></textarea></label>
+        <div class="locbox">
+          <p class="lbl">Titik lokasi pengiriman <span class="opt">(opsional, membantu kurir menemukan alamatmu)</span></p>
+          <div class="locsearch"><input id="locQuery" type="search" placeholder="Cari jalan atau tempat, mis. Jl. Braga Bandung" aria-label="Cari lokasi"><button type="button" class="add" id="searchLoc">Cari</button></div>
+          <div id="pickMap" class="pickmap" aria-label="Peta untuk memilih titik lokasi"></div>
+          <div class="locbar"><button type="button" class="add" id="useLoc">Gunakan lokasi saya</button><button type="button" class="add" id="clearLoc">Hapus titik</button></div>
+          <p id="locInfo" class="fine">Ketuk peta untuk menaruh pin lokasi. Geser pin untuk menyesuaikan.</p>
+        </div>
+        <label>Catatan untuk pesanan <span class="opt">(opsional)</span><textarea id="fNote" name="note" rows="2" placeholder="Contoh: giling halus untuk V60"></textarea></label>
+
+        <h3 id="metode-bayar">3. Metode pembayaran</h3>
+        <div class="pay" role="radiogroup" aria-label="Metode pembayaran">
+          <label class="pm"><input type="radio" name="pay" value="Transfer bank" checked><span>Transfer bank</span></label>
+          <label class="pm"><input type="radio" name="pay" value="QRIS"><span>QRIS</span></label>
+        </div>
+        <div id="payBank" class="paybox">
+          <p class="pl">Transfer ke rekening</p>
+          <p class="bk"><b id="bkBank"></b> <span id="bkNo"></span></p>
+          <p class="pl">a.n. <span id="bkName"></span></p>
+          <p class="pl">Nominal transfer: <b id="bkAmount">Rp0</b></p>
+          <button type="button" class="add" id="copyNo">Salin nomor rekening</button>
+        </div>
+        <div id="payQris" class="paybox" hidden>
+          <div class="qr" id="qrBox"><img src="assets/img/qris.jpg" alt="Kode QRIS Kopi Kapal Selam"></div>
+          <p class="pl">Scan kode QRIS dengan aplikasi bank atau e-wallet, bayar sesuai total, lalu unggah bukti pembayaran di bawah.</p>
+          <p class="pl">Nominal pembayaran: <b id="qrAmount">Rp0</b></p>
+        </div>
+
+        <h3>4. Bukti pembayaran</h3>
+        <label>Unggah foto atau screenshot bukti bayar<input id="fProof" type="file" accept="image/*"></label>
+        <img id="proofPrev" class="proofprev" alt="Pratinjau bukti pembayaran" hidden>
+      </div>
+      <aside class="cosum">
+        <h3>Ringkasan</h3>
+        <ul id="sumList"></ul>
+        <div class="tot"><span>Total</span><b id="sumTotal">Rp0</b></div>
+        <p class="fine">Total belum termasuk ongkos kirim. Jika ada, selisihnya dikonfirmasi owner lewat WhatsApp.</p>
+        <p id="formErr" class="err" role="alert" hidden></p>
+        <button class="btn wa" type="submit">Selesaikan transaksi &#8599;</button>
+        <a class="lnk back" href="product.html">&larr; Lanjut belanja</a>
+      </aside>
+    </form>
+
+    <div id="receipt" class="receipt" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap fgrid">
+    <div><h4>Kopi Kapal Selam</h4><p class="slogan">Tangguh sejak 1930.</p><p class="tag">Biji kopi pilihan Nusantara. Dari tanah yang baik, untuk cerita yang hangat.</p></div>
+    <div><h4>Jelajahi</h4><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About Us</a></li><li><a href="product.html">Product</a></li></ul></div>
+    <div><h4>Bantuan</h4><ul><li><a href="chart.html">Chart</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="checkout.html#metode-bayar">Pengiriman &amp; pembayaran</a></li></ul></div>
+    <div><h4>Temui kami</h4><ul><li>3JJ3+V6V, Jl. Pasar Barat, Kb. Jeruk, Kec. Andir, Kota Bandung, Jawa Barat 40181</li><li>Instagram @kopikapalselam</li><li>halo@kopikapalselam.id</li><li>Senin–Sabtu · 09.00–17.00 WIB</li></ul></div>
+  </div>
+  <div class="wrap copy"><span>© 2026 Kopi Kapal Selam. Diracik dengan sepenuh hati.</span><span>Kebijakan privasi · Syarat &amp; ketentuan</span></div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kopi Kapal Selam – Berlayar dalam rasa</title>
+<meta name="description" content="Kopi spesialti nusantara, disangrai segar dan dikirim ke rumahmu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Navigasi utama">
+    <a class="logo" href="index.html"><img src="assets/img/logo.png" alt="Logo Kopi Kapal Selam" width="51" height="56"><span class="lt">Kopi Kapal Selam<small>Berlayar dalam rasa</small></span></a>
+    <ul id="menu">
+      <li><a href="index.html" aria-current="page">Home</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="product.html">Product</a></li>
+      <li><a href="chart.html">Chart<span class="cnt" id="cartCount" hidden>0</span></a></li>
+      <li><a href="contact.html">Contact Us</a></li>
+    </ul>
+    <div class="navr"><a class="btn" href="checkout.html">Pesan Sekarang</a><button class="burger" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="wrap hero">
+    <div>
+      <p class="eyebrow">Kopi Nusantara, cerita kita</p>
+      <h1>Selami rasa.<br>Temukan cerita.</h1>
+      <p class="lead">Dari lereng pegunungan Nusantara ke cangkirmu. Biji kopi pilihan, disangrai segar untuk setiap momen yang layak dinikmati.</p>
+      <div class="cta">
+        <a class="btn" href="product.html">Jelajahi Kopi &#8599;</a>
+      </div>
+      <p class="meta">Freshly roasted <span>/</span> 100% kopi Indonesia</p>
+    </div>
+    <div class="arch"><img alt="Secangkir kopi hitam di atas meja kayu dengan biji kopi berserakan" src="assets/img/hero.jpg"></div>
+  </section>
+
+  <section class="perks" aria-label="Keunggulan">
+    <ul>
+      <li><b>01</b>Biji pilihan Nusantara</li>
+      <li><b>02</b>Disangrai dalam batch kecil</li>
+      <li><b>03</b>Dikirim segar ke rumahmu</li>
+      <li><b>04</b>Teman setiap seduhan</li>
+    </ul>
+  </section>
+
+
+  <section class="wrap intro" id="intro">
+    <div class="head">
+      <div><p class="eyebrow">Sekilas kisah kami</p><h2>Tangguh sejak 1930.</h2></div>
+      <p>Dari biji pilihan hingga secangkir kopi hangat. Tonton perjalanan singkatnya.</p>
+    </div>
+    <div class="vframe">
+      <video id="introVideo" src="assets/video/home-intro.mp4" poster="assets/img/intro-poster.jpg" controls muted loop playsinline preload="metadata" aria-label="Video pengantar Kopi Kapal Selam"></video>
+    </div>
+  </section>
+
+  <section class="wrap fav" id="favorit">
+    <div class="head">
+      <div><p class="eyebrow">Best seller</p><h2>Favorit di setiap pelayaran.</h2></div>
+      <a class="lnk" href="product.html">Lihat semua kopi &#8599;</a>
+    </div>
+    <div class="bestgrid">
+      <article class="card best">
+        <div class="img"><img src="assets/img/product-gayo.jpg" alt="Kemasan Arabika Gayo di meja kayu dengan gilingan kopi dan biji kopi" loading="lazy"><span class="rank">Terlaris #1</span></div>
+        <span class="tag">Best seller</span>
+        <h3>Arabika Gayo</h3>
+      </article>
+      <article class="card best">
+        <div class="img"><img src="assets/img/product-blendbiji.jpg" alt="Kemasan House Blend biji kopi dengan jendela biji" loading="lazy"><span class="rank">Terlaris #2</span></div>
+        <span class="tag">Best seller</span>
+        <h3>House Blend Biji</h3>
+      </article>
+    </div>
+  </section>
+
+  <section class="story" id="cerita">
+    <div class="wrap">
+      <div class="land"><img src="assets/img/kebun.jpg" alt="Kebun kopi dengan buah merah matang saat matahari terbit" loading="lazy"></div>
+      <div>
+        <p class="eyebrow">Berakar di Nusantara</p>
+        <h2>Setiap biji punya<br>cerita asal.</h2>
+        <p>Kami percaya kopi yang baik dimulai dari hubungan yang baik. Bersama para petani lokal, kami membawa kekayaan rasa Indonesia lebih dekat ke keseharianmu.</p>
+        <a class="btn" href="about.html">Kenali perjalanan kami &#8599;</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap ritual" id="ritual">
+    <div class="head">
+      <div><p class="eyebrow">Sederhana, tapi bermakna</p><h2>Ritual kecil. Rasa yang besar.</h2></div>
+      <p>Kopi enak tidak harus rumit. Mulai perjalanan seduhmu di sini.</p>
+    </div>
+    <div class="steps">
+      <div><b>01</b><h3>Pilih karaktermu</h3><p>Dari fruity yang cerah hingga cokelat yang pekat. Temukan biji yang paling kamu suka.</p></div>
+      <div><b>02</b><h3>Giling sesaat sebelum seduh</h3><p>Pilih biji utuh atau ukuran giling sesuai alat seduh favoritmu. Kami bantu siapkan.</p></div>
+      <div><b>03</b><h3>Seduh, hirup, nikmati</h3><p>Gunakan air bersih dan luangkan waktu sejenak. Cerita terbaik dimulai dari satu cangkir.</p></div>
+    </div>
+  </section>
+
+  <section class="quote">
+    <p class="eyebrow">Kata teman seduh</p>
+    <blockquote>“Aromanya langsung terasa begitu kemasan dibuka. Gayo-nya jadi teman pagi yang nggak pernah gagal.”</blockquote>
+    <cite>Raka P. — Penikmat kopi rumahan</cite>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap fgrid">
+    <div><h4>Kopi Kapal Selam</h4><p class="slogan">Tangguh sejak 1930.</p><p class="tag">Biji kopi pilihan Nusantara. Dari tanah yang baik, untuk cerita yang hangat.</p></div>
+    <div><h4>Jelajahi</h4><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About Us</a></li><li><a href="product.html">Product</a></li></ul></div>
+    <div><h4>Bantuan</h4><ul><li><a href="chart.html">Chart</a></li><li><a href="contact.html">Contact Us</a></li><li><a href="checkout.html#metode-bayar">Pengiriman &amp; pembayaran</a></li></ul></div>
+    <div><h4>Temui kami</h4><ul><li>3JJ3+V6V, Jl. Pasar Barat, Kb. Jeruk, Kec. Andir, Kota Bandung, Jawa Barat 40181</li><li>Instagram @kopikapalselam</li><li>halo@kopikapalselam.id</li><li>Senin–Sabtu · 09.00–17.00 WIB</li></ul></div>
+  </div>
+  <div class="wrap copy"><span>© 2026 Kopi Kapal Selam. Diracik dengan sepenuh hati.</span><span>Kebijakan privasi · Syarat &amp; ketentuan</span></div>
+</footer>
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>
