@@ -6,6 +6,9 @@
   var WA = '6283134953464';                                   // nomor WhatsApp owner (format 62...)
   var BANK = { bank: 'BCA', no: '000 000 0000', name: 'Kopi Kapal Selam' };
   var QRIS_IMG = 'assets/img/qris.jpg';                       // gambar QRIS
+  // Penyimpanan foto/video penilaian (Cloudinary, ada paket gratis). Isi kedua nilai ini agar foto/video
+  // otomatis terunggah dan tautannya ikut di pesan WhatsApp.
+  var CLOUD = { name: '', preset: '' };                       // contoh: { name: 'dxyz123', preset: 'kks_ulasan' }
   /* ======================================================= */
 
   var P = {
@@ -347,6 +350,58 @@
       var m = media.splice(Number(b.dataset.rmm), 1)[0]; URL.revokeObjectURL(m.url); renderThumbs();
     });
 
+    var cloudOn = !!(CLOUD.name && CLOUD.preset);
+    var uploadOne = function (file) {
+      var fd = new FormData();
+      fd.append('file', file); fd.append('upload_preset', CLOUD.preset); fd.append('folder', 'kopi-kapal-selam/ulasan');
+      return fetch('https://api.cloudinary.com/v1_1/' + CLOUD.name + '/auto/upload', { method: 'POST', body: fd })
+        .then(function (r) { if (!r.ok) throw new Error('upload'); return r.json(); })
+        .then(function (j) { if (!j.secure_url) throw new Error('upload'); return j.secure_url; });
+    };
+    var waUrl = function (msg) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg); };
+    var buildMsg = function (d, links, count) {
+      var med = links ? 'Foto/video produk (' + links.length + ' file):\n' + links.map(function (l, i) { return (i + 1) + '. ' + l; }).join('\n') :
+        (count ? count + ' file (dikirim di chat ini)' : 'tidak ada');
+      return ['*SARAN & KRITIK – Kopi Kapal Selam*', 'Username: ' + d.user, 'Email: ' + d.email, 'Produk dinilai: ' + d.prod, '', '*Penilaian*']
+        .concat(Object.keys(LABELS).map(function (k) { return LABELS[k] + ': ' + starStr(d.R[k]) + ' (' + d.R[k] + '/5)'; }),
+          ['Rata-rata: ' + d.avg + '/5', '', '*Saran & kritik*', d.note || '-', '', links ? med : 'Foto/video produk: ' + med]).join('\n');
+    };
+    var autoOpen = function (url) {
+      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    var resetBtn = function () { var b = cf.querySelector('button[type=submit]'); b.disabled = false; b.innerHTML = 'Kirim penilaian lewat WhatsApp &#8599;'; };
+
+    var showDone = function (d, url, mode, ctx) {
+      var n = ctx.files.length, msgs = {
+        cloud: 'Foto/video sudah diunggah dan tautannya ikut di pesan WhatsApp. Tekan tombol di bawah, lalu tekan kirim di WhatsApp.',
+        shared: 'Pesan dan ' + n + ' foto/video sudah dibagikan lewat menu bagikan. Pastikan kamu memilih WhatsApp dan kontak owner (0831 3495 3464).',
+        cancel: 'Menu bagikan ditutup sebelum terkirim. Tekan tombol di bawah untuk mencoba lagi.',
+        manual: 'Setelah pesan terkirim, tekan ikon lampiran di chat WhatsApp dan pilih ' + n + ' foto/video yang sama.',
+        text: 'WhatsApp akan terbuka dengan pesanmu. Tekan tombol kirim di sana untuk menyelesaikan.'
+      };
+      var canShareNow = false;
+      try { canShareNow = !!(n && navigator.canShare && navigator.share && navigator.canShare({ files: ctx.files })); } catch (x) {}
+      $('cDone').innerHTML =
+        '<h3>Terima kasih, ' + esc(d.user) + '!</h3><p class="ct-lead">Penilaianmu sudah siap dikirim ke owner.</p>' +
+        '<ul class="rl">' + Object.keys(LABELS).map(function (k) { return '<li><span>' + LABELS[k] + '</span><span>' + starStr(d.R[k]) + ' ' + d.R[k] + '/5</span></li>'; }).join('') + '</ul>' +
+        '<div class="rt"><span>Rata-rata</span><span>' + d.avg + ' / 5</span></div>' +
+        '<p class="rnote" style="margin-bottom:10px">' + msgs[mode] + '</p>' +
+        '<div class="ract">' +
+        '<a class="btn" target="_blank" rel="noopener" href="' + url + '">' + (mode === 'shared' ? 'Buka WhatsApp (pesan teks)' : 'Kirim penilaian ke WhatsApp') + ' &#8599;</a>' +
+        ((mode === 'cancel' || mode === 'shared') && canShareNow ? '<button type="button" id="cShare" class="btn outline">' + (mode === 'shared' ? 'Bagikan lagi' : 'Bagikan pesan + foto/video') + '</button>' : '') +
+        '<button type="button" id="cAgain" class="btn outline">Kirim penilaian lain</button></div>';
+      resetBtn(); cf.hidden = true; $('cDone').hidden = false;
+      $('cDone').scrollIntoView({ block: 'start' });
+      var sh = $('cShare');
+      if (sh) sh.addEventListener('click', function () { navigator.share({ files: ctx.files, text: ctx.msg }).catch(function () {}); });
+      $('cAgain').addEventListener('click', function () {
+        media.forEach(function (m) { URL.revokeObjectURL(m.url); }); media = []; renderThumbs();
+        cf.reset(); [].forEach.call(cf.querySelectorAll('.rv'), function (r) { r.textContent = 'Belum dinilai'; });
+        $('cDone').hidden = true; cf.hidden = false;
+      });
+    };
+
     cf.addEventListener('submit', function (e) {
       e.preventDefault();
       var err = $('cErr'); err.hidden = true;
@@ -358,37 +413,37 @@
         var c = cf.querySelector('input[name="' + k + '"]:checked'); if (c) R[k] = Number(c.value); else missing = true;
       });
       if (missing) { err.textContent = 'Beri bintang untuk kualitas produk, pelayanan, dan kepuasan terhadap toko.'; err.hidden = false; return; }
-
-      var avg = ((R.quality + R.service + R.store) / 3).toFixed(1);
-      var prod = $('cProduct').value ? P[$('cProduct').value].name : '-', note = $('cMsg').value.trim();
-      var msg = ['*SARAN & KRITIK – Kopi Kapal Selam*', 'Username: ' + user, 'Email: ' + email, 'Produk dinilai: ' + prod, '', '*Penilaian*']
-        .concat(Object.keys(LABELS).map(function (k) { return LABELS[k] + ': ' + starStr(R[k]) + ' (' + R[k] + '/5)'; }),
-          ['Rata-rata: ' + avg + '/5', '', '*Saran & kritik*', note || '-', '',
-           'Foto/video produk: ' + (media.length ? media.length + ' file (dikirim di chat ini)' : 'tidak ada')]).join('\n');
-      var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-      var files = media.map(function (m) { return m.file; }), canShare = false;
+      var d = { user: user, email: email, R: R, avg: ((R.quality + R.service + R.store) / 3).toFixed(1),
+        prod: $('cProduct').value ? P[$('cProduct').value].name : '-', note: $('cMsg').value.trim() };
+      var files = media.map(function (m) { return m.file; }), btn = cf.querySelector('button[type=submit]');
+      var canShare = false;
       try { canShare = !!(files.length && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (x) {}
 
-      $('cDone').innerHTML =
-        '<h3>Terima kasih, ' + esc(user) + '!</h3><p class="ct-lead">Penilaianmu sudah siap dikirim ke owner.</p>' +
-        '<ul class="rl">' + Object.keys(LABELS).map(function (k) { return '<li><span>' + LABELS[k] + '</span><span>' + starStr(R[k]) + ' ' + R[k] + '/5</span></li>'; }).join('') + '</ul>' +
-        '<div class="rt"><span>Rata-rata</span><span>' + avg + ' / 5</span></div>' +
-        '<div class="ract"><a class="btn" target="_blank" rel="noopener" href="' + url + '">1. Kirim penilaian ke WhatsApp &#8599;</a>' +
-        (media.length ? (canShare ? '<button type="button" id="cShare" class="btn outline">2. Kirim foto/video produk</button><p class="rnote">Pilih WhatsApp lalu kontak owner (0831 3495 3464).</p>' :
-          '<p class="rnote">Setelah pesan terkirim, tekan ikon lampiran di chat WhatsApp dan pilih ' + media.length + ' foto/video yang sama.</p>') : '') +
-        '<button type="button" id="cAgain" class="btn outline">Kirim penilaian lain</button></div>';
-      cf.hidden = true; $('cDone').hidden = false;
-      $('cDone').scrollIntoView({ block: 'start' });
-      var sh = $('cShare');
-      if (sh) sh.addEventListener('click', function () { navigator.share({ files: files, text: 'Foto/video produk dari ' + user }).catch(function () {}); });
-      $('cAgain').addEventListener('click', function () {
-        media.forEach(function (m) { URL.revokeObjectURL(m.url); }); media = []; renderThumbs();
-        cf.reset(); [].forEach.call(cf.querySelectorAll('.rv'), function (r) { r.textContent = 'Belum dinilai'; });
-        $('cDone').hidden = true; cf.hidden = false;
-      });
-      // buka WhatsApp otomatis
-      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
-      document.body.appendChild(a); a.click(); a.remove();
+      // 1) Cloudinary aktif: unggah foto/video, tautannya masuk ke pesan WhatsApp
+      if (files.length && cloudOn) {
+        btn.disabled = true; btn.textContent = 'Mengunggah ' + files.length + ' file...';
+        var pre = window.open('', '_blank');           // dibuka sekarang supaya tidak diblokir browser
+        Promise.all(files.map(uploadOne)).then(function (links) {
+          var msg = buildMsg(d, links), url = waUrl(msg);
+          if (pre) { pre.location.href = url; } else { autoOpen(url); }
+          showDone(d, url, 'cloud', { files: files, msg: msg });
+        }).catch(function () {
+          if (pre) pre.close();
+          resetBtn(); err.textContent = 'Foto/video gagal diunggah. Periksa koneksi lalu coba lagi, atau hapus file dan kirim teks saja.'; err.hidden = false;
+        });
+        return;
+      }
+      // 2) Ponsel yang mendukung: pesan + foto/video dibagikan sekaligus lewat menu bagikan
+      var msg2 = buildMsg(d, null, files.length), url2 = waUrl(msg2);
+      if (canShare) {
+        navigator.share({ files: files, text: msg2 })
+          .then(function () { showDone(d, url2, 'shared', { files: files, msg: msg2 }); })
+          .catch(function () { showDone(d, url2, 'cancel', { files: files, msg: msg2 }); });
+        return;
+      }
+      // 3) Cadangan: pesan teks lewat WhatsApp; foto/video dilampirkan manual
+      showDone(d, url2, files.length ? 'manual' : 'text', { files: files, msg: msg2 });
+      autoOpen(url2);
     });
   }
 
