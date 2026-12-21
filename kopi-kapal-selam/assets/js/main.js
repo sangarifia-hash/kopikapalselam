@@ -30,6 +30,7 @@
   var order = Object.keys(P);
   order.forEach(function (k) { P[k].img = 'assets/img/product-' + k + '.jpg'; });
 
+  var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var $ = function (id) { return document.getElementById(id); };
   var rp = function (n) { return 'Rp' + n.toLocaleString('id-ID'); };
   var esc = function (t) {
@@ -75,7 +76,7 @@
   }
   function render() {
     var n = count(), inCart = order.filter(function (k) { return cart[k] > 0; });
-    var badge = $('cartCount'); if (badge) { badge.textContent = n; badge.hidden = n === 0; }
+    var badge = $('cartCount'); if (badge) { var ch = badge.textContent !== String(n); badge.textContent = n; badge.hidden = n === 0; if (ch && !REDUCE && badge.dataset.init) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); } badge.dataset.init = '1'; }
     var rows = inCart.map(itemRow).join('');
     var lis = inCart.length ? inCart.map(function (k) {
       return '<li><span>' + P[k].name + ' × ' + cart[k] + '</span><span>' + rp(P[k].price * cart[k]) + '</span></li>';
@@ -99,6 +100,21 @@
     }
   }
 
+  function flyToCart(from) {
+    if (REDUCE) return;
+    var t = document.querySelector('header a[href="chart.html"]');
+    if (!t || !from.animate) return;
+    var f = from.getBoundingClientRect(), r = t.getBoundingClientRect(), d = document.createElement('div');
+    var sx = f.left + f.width / 2, sy = f.top + f.height / 2, dx = r.left + r.width / 2 - sx, dy = r.top + r.height / 2 - sy;
+    d.className = 'fly'; d.style.left = (sx - 7) + 'px'; d.style.top = (sy - 7) + 'px'; document.body.appendChild(d);
+    var an = d.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: 'translate(' + dx * 0.45 + 'px,' + (dy * 0.45 - 70) + 'px) scale(1.25)', opacity: 1, offset: 0.45 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: 0.25 }
+    ], { duration: 800, easing: 'cubic-bezier(.5,0,.3,1)' });
+    an.onfinish = function () { d.remove(); };
+  }
+
   /* ---------- klik: jumlah, tambah ke chart, hapus, filter, menu ---------- */
   document.addEventListener('click', function (e) {
     var q = e.target.closest('.q button');
@@ -112,6 +128,7 @@
       var id = a.dataset.id, buy = a.closest('.buy'), qs = buy && buy.querySelector('.q span');
       var n = qs ? (parseInt(qs.textContent, 10) || 1) : 1;
       cart[id] = Math.min(99, cart[id] + n); save(); render();
+      flyToCart(a);
       if (qs) qs.textContent = '1';
       toast(P[id].name + ' × ' + n + ' masuk ke chart');
       var t = a.textContent; a.textContent = 'Masuk chart ✓';
@@ -290,107 +307,174 @@
     });
   }
 
-  /* ---------- halaman kontak: kotak saran & kritik ---------- */
+  /* ---------- halaman kontak: kotak saran & kritik (landscape, nilai per produk) ---------- */
   var cf = $('contactForm');
   if (cf) {
     var WORDS = ['', 'Sangat kurang', 'Kurang', 'Cukup', 'Baik', 'Sangat baik'];
-    var LABELS = { quality: 'Kualitas produk', service: 'Pelayanan', store: 'Kepuasan terhadap toko' };
+    var GEN = { service: 'Pelayanan', store: 'Kepuasan terhadap toko' };
     var starStr = function (n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); };
-    $('cProduct').innerHTML = '<option value="">Pilih produk (opsional)</option>' +
-      order.map(function (k) { return '<option value="' + k + '">' + esc(P[k].name) + '</option>'; }).join('');
-
-    [].forEach.call(cf.querySelectorAll('.stars input'), function (r) {
-      r.addEventListener('change', function () {
-        cf.querySelector('.rv[data-for="' + r.name + '"]').textContent = r.value + ' dari 5 · ' + WORDS[r.value];
-      });
-    });
-
-    // foto / video
-    var media = [], MAXF = 5;
-    var shrinkImage = function (f) {
-      return new Promise(function (res) {
-        var u = URL.createObjectURL(f), im = new Image();
-        im.onload = function () {
-          var r = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-          c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          c.toBlob(function (b) { URL.revokeObjectURL(u); res(b ? new File([b], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f); }, 'image/jpeg', 0.85);
-        };
-        im.onerror = function () { URL.revokeObjectURL(u); res(f); };
-        im.src = u;
-      });
-    };
-    var renderThumbs = function () {
-      $('cThumbs').innerHTML = media.map(function (m, i) {
-        return '<div class="thumb">' + (m.video ?
-          '<video src="' + m.url + '#t=0.1" muted playsinline preload="metadata"></video><span class="vid">Video</span>' :
-          '<img src="' + m.url + '" alt="Foto produk ' + (i + 1) + '">') +
-          '<button type="button" data-rmm="' + i + '" aria-label="Hapus file ' + (i + 1) + '">×</button></div>';
+    var sel = $('cProduct'), rated = $('cRated'), added = [];
+    sel.innerHTML = '<option value="">Pilih produk...</option>' + order.map(function (k) { return '<option value="' + k + '">' + esc(P[k].name) + '</option>'; }).join('');
+    var starsHtml = function (name) {
+      return [5, 4, 3, 2, 1].map(function (n) {
+        return '<input type="radio" id="' + name + '-' + n + '" name="' + name + '" value="' + n + '"><label for="' + name + '-' + n + '" title="' + n + ' bintang"><span class="sr-only">' + n + ' bintang</span>&#9733;</label>';
       }).join('');
     };
-    $('cMedia').addEventListener('change', async function () {
-      var err = $('cErr'); err.hidden = true;
-      var files = [].slice.call(this.files); this.value = '';
-      for (var i = 0; i < files.length; i++) {
-        var f = files[i], isImg = /^image\//.test(f.type), isVid = /^video\//.test(f.type);
-        if (media.length >= MAXF) { err.textContent = 'Maksimal ' + MAXF + ' file.'; err.hidden = false; break; }
-        if (!isImg && !isVid) { err.textContent = 'Hanya foto atau video yang bisa diunggah.'; err.hidden = false; continue; }
-        if (isVid && f.size > 30 * 1024 * 1024) { err.textContent = 'Ukuran video maksimal 30 MB.'; err.hidden = false; continue; }
-        if (isImg && f.size > 20 * 1024 * 1024) { err.textContent = 'Ukuran foto maksimal 20 MB.'; err.hidden = false; continue; }
-        var file = isImg ? await shrinkImage(f) : f;
-        media.push({ file: file, url: URL.createObjectURL(file), video: isVid });
-      }
-      renderThumbs();
+    var syncEmpty = function () {
+      var e = rated.querySelector('.emptyp');
+      if (!added.length && !e) rated.innerHTML = '<p class="emptyp">Belum ada produk dipilih.</p>';
+      if (added.length && e) e.remove();
+    };
+    $('cAddProd').addEventListener('click', function () {
+      var k = sel.value, err = $('cErr'); err.hidden = true;
+      if (!k) { err.textContent = 'Pilih produk dulu, lalu tekan Tambah.'; err.hidden = false; return; }
+      if (added.indexOf(k) > -1) return;
+      added.push(k); syncEmpty();
+      sel.querySelector('option[value="' + k + '"]').disabled = true; sel.value = '';
+      var row = document.createElement('div'); row.className = 'prow'; row.dataset.id = k;
+      row.innerHTML = '<img src="' + P[k].img + '" alt="">' +
+        '<div class="pm"><b>' + esc(P[k].name) + '</b><div class="pr"><div class="stars">' + starsHtml('p-' + k) + '</div><span class="rv" data-for="p-' + k + '">Belum dinilai</span></div></div>' +
+        '<button type="button" class="px" data-rmp="' + k + '" aria-label="Hapus ' + esc(P[k].name) + '">×</button>';
+      rated.appendChild(row);
     });
-    $('cThumbs').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-rmm]'); if (!b) return;
-      var m = media.splice(Number(b.dataset.rmm), 1)[0]; URL.revokeObjectURL(m.url); renderThumbs();
+    cf.addEventListener('change', function (e) {
+      var r = e.target.closest('.stars input'); if (!r) return;
+      var rv = cf.querySelector('.rv[data-for="' + r.name + '"]'); if (rv) rv.textContent = r.value + ' dari 5 · ' + WORDS[r.value];
     });
+    rated.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rmp]'); if (!b) return;
+      var k = b.dataset.rmp; added.splice(added.indexOf(k), 1); b.closest('.prow').remove();
+      sel.querySelector('option[value="' + k + '"]').disabled = false; syncEmpty();
+    });
+
+    var showDone = function (d, url) {
+      $('cDone').innerHTML =
+        '<h3>Terima kasih, ' + esc(d.user) + '!</h3><p class="ct-lead">Penilaianmu sudah siap dikirim ke owner.</p>' +
+        '<ul class="rl">' + d.prods.map(function (p) { return '<li><span>' + esc(P[p.k].name) + '</span><span>' + starStr(p.v) + ' ' + p.v + '/5</span></li>'; }).join('') +
+        Object.keys(GEN).map(function (k) { return '<li><span>' + GEN[k] + '</span><span>' + starStr(d.G[k]) + ' ' + d.G[k] + '/5</span></li>'; }).join('') + '</ul>' +
+        '<div class="rt"><span>Rata-rata keseluruhan</span><span>' + d.avg + ' / 5</span></div>' +
+        '<p class="rnote" style="margin-bottom:10px">WhatsApp akan terbuka dengan pesanmu. Tekan tombol kirim di sana untuk menyelesaikan.</p>' +
+        '<div class="ract"><a class="btn" target="_blank" rel="noopener" href="' + url + '">Kirim penilaian ke WhatsApp &#8599;</a>' +
+        '<button type="button" id="cAgain" class="btn outline">Kirim penilaian lain</button></div>';
+      cf.hidden = true; $('cDone').hidden = false; $('cDone').scrollIntoView({ block: 'start' });
+      $('cAgain').addEventListener('click', function () {
+        cf.reset(); added = []; rated.innerHTML = ''; syncEmpty();
+        [].forEach.call(sel.options, function (o) { o.disabled = false; });
+        [].forEach.call(cf.querySelectorAll('.rv'), function (r) { r.textContent = 'Belum dinilai'; });
+        $('cDone').hidden = true; cf.hidden = false;
+      });
+    };
 
     cf.addEventListener('submit', function (e) {
       e.preventDefault();
       var err = $('cErr'); err.hidden = true;
+      var fail = function (t, el) { err.textContent = t; err.hidden = false; if (el) el.focus(); };
       var user = $('cUser').value.trim(), email = $('cEmail').value.trim();
-      if (user.length < 3) { err.textContent = 'Isi username minimal 3 karakter.'; err.hidden = false; $('cUser').focus(); return; }
-      if (!email || !$('cEmail').checkValidity()) { err.textContent = 'Isi email dengan format yang benar, mis. nama@email.com.'; err.hidden = false; $('cEmail').focus(); return; }
-      var R = {}, missing = false;
-      Object.keys(LABELS).forEach(function (k) {
-        var c = cf.querySelector('input[name="' + k + '"]:checked'); if (c) R[k] = Number(c.value); else missing = true;
-      });
-      if (missing) { err.textContent = 'Beri bintang untuk kualitas produk, pelayanan, dan kepuasan terhadap toko.'; err.hidden = false; return; }
-
-      var avg = ((R.quality + R.service + R.store) / 3).toFixed(1);
-      var prod = $('cProduct').value ? P[$('cProduct').value].name : '-', note = $('cMsg').value.trim();
-      var msg = ['*SARAN & KRITIK – Kopi Kapal Selam*', 'Username: ' + user, 'Email: ' + email, 'Produk dinilai: ' + prod, '', '*Penilaian*']
-        .concat(Object.keys(LABELS).map(function (k) { return LABELS[k] + ': ' + starStr(R[k]) + ' (' + R[k] + '/5)'; }),
-          ['Rata-rata: ' + avg + '/5', '', '*Saran & kritik*', note || '-', '',
-           'Foto/video produk: ' + (media.length ? media.length + ' file (dikirim di chat ini)' : 'tidak ada')]).join('\n');
+      if (user.length < 3) return fail('Isi username minimal 3 karakter.', $('cUser'));
+      if (!email || !$('cEmail').checkValidity()) return fail('Isi email dengan format yang benar, mis. nama@email.com.', $('cEmail'));
+      if (!added.length) return fail('Tambahkan minimal satu produk yang ingin kamu nilai.');
+      var prods = [];
+      for (var i = 0; i < added.length; i++) {
+        var c = cf.querySelector('input[name="p-' + added[i] + '"]:checked');
+        if (!c) return fail('Beri bintang untuk ' + P[added[i]].name + ', atau hapus produk itu dari daftar.');
+        prods.push({ k: added[i], v: Number(c.value) });
+      }
+      var G = {};
+      for (var g in GEN) {
+        var cg = cf.querySelector('input[name="' + g + '"]:checked');
+        if (!cg) return fail('Beri bintang untuk ' + GEN[g].toLowerCase() + '.');
+        G[g] = Number(cg.value);
+      }
+      var pAvg = prods.reduce(function (a, p) { return a + p.v; }, 0) / prods.length;
+      var d = { user: user, email: email, prods: prods, G: G, note: $('cMsg').value.trim(), pAvg: pAvg.toFixed(1), avg: ((pAvg + G.service + G.store) / 3).toFixed(1) };
+      var msg = ['*SARAN & KRITIK – Kopi Kapal Selam*', 'Username: ' + user, 'Email: ' + email, '', '*Penilaian produk*']
+        .concat(prods.map(function (p) { return '• ' + P[p.k].name + ': ' + starStr(p.v) + ' (' + p.v + '/5)'; }),
+          ['Rata-rata produk: ' + d.pAvg + '/5', '', '*Penilaian toko*',
+           'Pelayanan: ' + starStr(G.service) + ' (' + G.service + '/5)', 'Kepuasan terhadap toko: ' + starStr(G.store) + ' (' + G.store + '/5)',
+           'Rata-rata keseluruhan: ' + d.avg + '/5', '', '*Saran & kritik*', d.note || '-']).join('\n');
       var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-      var files = media.map(function (m) { return m.file; }), canShare = false;
-      try { canShare = !!(files.length && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (x) {}
-
-      $('cDone').innerHTML =
-        '<h3>Terima kasih, ' + esc(user) + '!</h3><p class="ct-lead">Penilaianmu sudah siap dikirim ke owner.</p>' +
-        '<ul class="rl">' + Object.keys(LABELS).map(function (k) { return '<li><span>' + LABELS[k] + '</span><span>' + starStr(R[k]) + ' ' + R[k] + '/5</span></li>'; }).join('') + '</ul>' +
-        '<div class="rt"><span>Rata-rata</span><span>' + avg + ' / 5</span></div>' +
-        '<div class="ract"><a class="btn" target="_blank" rel="noopener" href="' + url + '">1. Kirim penilaian ke WhatsApp &#8599;</a>' +
-        (media.length ? (canShare ? '<button type="button" id="cShare" class="btn outline">2. Kirim foto/video produk</button><p class="rnote">Pilih WhatsApp lalu kontak owner (0831 3495 3464).</p>' :
-          '<p class="rnote">Setelah pesan terkirim, tekan ikon lampiran di chat WhatsApp dan pilih ' + media.length + ' foto/video yang sama.</p>') : '') +
-        '<button type="button" id="cAgain" class="btn outline">Kirim penilaian lain</button></div>';
-      cf.hidden = true; $('cDone').hidden = false;
-      $('cDone').scrollIntoView({ block: 'start' });
-      var sh = $('cShare');
-      if (sh) sh.addEventListener('click', function () { navigator.share({ files: files, text: 'Foto/video produk dari ' + user }).catch(function () {}); });
-      $('cAgain').addEventListener('click', function () {
-        media.forEach(function (m) { URL.revokeObjectURL(m.url); }); media = []; renderThumbs();
-        cf.reset(); [].forEach.call(cf.querySelectorAll('.rv'), function (r) { r.textContent = 'Belum dinilai'; });
-        $('cDone').hidden = true; cf.hidden = false;
-      });
-      // buka WhatsApp otomatis
+      showDone(d, url);
       var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
     });
   }
+
+  /* ---------- gerak dan animasi ---------- */
+  (function () {
+    var hdr = document.querySelector('header');
+    var bar = document.createElement('div'); bar.id = 'prog'; document.body.appendChild(bar);
+    var onScroll = function () {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, scrollY / max) : 0) + ')';
+      if (hdr) hdr.classList.toggle('scrolled', scrollY > 8);
+    };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    if (REDUCE) return;
+
+    // gelembung naik di bagian hero (tema kapal selam)
+    [].forEach.call(document.querySelectorAll('.hero, .ab-hero'), function (h) {
+      var box = document.createElement('div'); box.className = 'bubbles'; box.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 9; i++) {
+        var b = document.createElement('span'), s = 8 + Math.random() * 22;
+        b.className = 'bub';
+        b.style.cssText = 'left:' + (Math.random() * 96) + '%;width:' + s + 'px;height:' + s + 'px;animation-duration:' + (9 + Math.random() * 9) + 's;animation-delay:-' + (Math.random() * 12) + 's;--dx:' + ((Math.random() - 0.5) * 60) + 'px';
+        box.appendChild(b);
+      }
+      h.insertBefore(box, h.firstChild);
+    });
+
+    // ombak bergerak di atas footer
+    var foot = document.querySelector('footer');
+    if (foot) {
+      var p = 'M0 40 Q180 0 360 40 T720 40 T1080 40 T1440 40 T1800 40 T2160 40 T2520 40 T2880 40 V80 H0Z';
+      var w = document.createElement('div'); w.className = 'wave'; w.setAttribute('aria-hidden', 'true');
+      w.innerHTML = '<svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="w2" d="' + p + '" transform="translate(180 8)"/><path d="' + p + '"/></svg>';
+      foot.parentNode.insertBefore(w, foot);
+    }
+
+    // muncul perlahan saat digulir
+    var rules = [
+      ['.hero > div:first-of-type > *', ''], ['.ab-hero > *', ''], ['.perks li', ''], ['.head', ''], ['.chips', ''], ['.pghead', ''],
+      ['.bestgrid .card', 'zoom'], ['.pgroup .card', 'zoom'], ['.oc', 'zoom'], ['.jc', 'zoom'], ['.flow6 > div', ''], ['.tips > div', ''], ['.steps > div', ''],
+      ['.story .land', 'left'], ['.story .wrap > div:last-child', 'right'], ['.quote > *', ''], ['.vframe', 'zoom'], ['.ab-photo', 'zoom'],
+      ['.facts > div', ''], ['.art > *', ''], ['.ab-split > div', ''], ['.vals h2', ''], ['.ctab .wrap > *', ''], ['.cards3 > div', 'zoom'],
+      ['.ct-strip .ct-item', ''], ['.ct-land', 'zoom'], ['.map', 'zoom'], ['.jumps', ''], ['.asec > h2', ''], ['.asec > p', ''], ['.tbl', ''], ['.callout', ''],
+      ['.co .cot', ''], ['.co .cosub', ''], ['.coleft h3', ''], ['.cosum', 'right'], ['.pinfo li', ''], ['.duo > *', ''], ['.trio figure', 'zoom'], ['.banner', 'zoom'], ['.fgrid > div', '']
+    ];
+    var targets = [], seen = new WeakSet(), counters = new Map();
+    rules.forEach(function (r) {
+      [].forEach.call(document.querySelectorAll(r[0]), function (el) {
+        if (seen.has(el) || el.closest('[hidden]')) return;
+        seen.add(el);
+        var par = el.parentNode, i = counters.get(par) || 0; counters.set(par, i + 1);
+        el.classList.add('rvl'); if (r[1]) el.classList.add(r[1]);
+        el.style.setProperty('--d', (Math.min(i, 6) * 0.08).toFixed(2) + 's');
+        targets.push(el);
+      });
+    });
+    var show = function (el) {
+      el.classList.add('in');
+      setTimeout(function () { el.classList.remove('rvl', 'in', 'zoom', 'left', 'right'); el.style.removeProperty('--d'); }, 1300);
+    };
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (en) { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } });
+      }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+      targets.forEach(function (t) { io.observe(t); });
+    } else { targets.forEach(show); }
+    addEventListener('beforeprint', function () { targets.forEach(function (t) { t.classList.add('in'); }); });
+
+    // transisi halus saat pindah halaman
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest('a[href]'); if (!a || a.target || a.hasAttribute('download')) return;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.protocol !== location.protocol || u.host !== location.host || !/\.html$/.test(u.pathname) || u.pathname === location.pathname) return;
+      e.preventDefault(); document.body.classList.add('leaving');
+      setTimeout(function () { location.href = a.href; }, 230);
+    });
+    addEventListener('pageshow', function (e) { if (e.persisted) document.body.classList.remove('leaving'); });
+  })();
 
   /* ---------- video intro di Home: putar otomatis (tanpa suara) saat terlihat ---------- */
   var iv = $('introVideo');
